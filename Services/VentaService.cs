@@ -166,6 +166,12 @@ public class VentaService(IDbContextFactory<Contexto> factory, AppStateService a
 
             if (venta.Id == 0) db.Ventas.Add(venta);
             await db.SaveChangesAsync();
+            if (registrar)
+            {
+                db.MovimientosInventario.AddRange(venta.Detalles.Select(linea =>
+                    InventarioService.CrearMovimiento(linea.ArticuloInventarioId, -linea.Cantidad, "Venta", venta.Id)));
+                await db.SaveChangesAsync();
+            }
             await transaccion.CommitAsync();
             datos.Id = venta.Id;
             return null;
@@ -240,6 +246,8 @@ public class VentaService(IDbContextFactory<Contexto> factory, AppStateService a
                 if (devuelto == 0) return false;
             }
             venta.Estado = Venta.Anulada;
+            db.MovimientosInventario.AddRange(venta.Detalles.Select(linea =>
+                InventarioService.CrearMovimiento(linea.ArticuloInventarioId, linea.Cantidad, "Anulación de venta", venta.Id)));
             await db.SaveChangesAsync();
             await transaccion.CommitAsync();
             return true;

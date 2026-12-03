@@ -72,6 +72,7 @@ public sealed class DemoDataSeeder(IDbContextFactory<Contexto> contextFactory)
             throw new InvalidOperationException($"Faltan estados de solicitud: {string.Join(", ", missingStates)}.");
 
         // Vacía únicamente datos operativos. Clientes, teléfonos, servicios, usuarios y estados se conservan.
+        await db.MovimientosInventario.ExecuteDeleteAsync();
         await db.AbonosCobro.IgnoreQueryFilters().ExecuteDeleteAsync();
         await db.Cobros.IgnoreQueryFilters().ExecuteDeleteAsync();
         await db.OrdenesTrabajo.IgnoreQueryFilters().ExecuteDeleteAsync();
@@ -410,6 +411,23 @@ public sealed class DemoDataSeeder(IDbContextFactory<Contexto> contextFactory)
         var articuloAnulado = articulosPorCodigo["ART-001"];
         db.Ventas.Add(CrearVentaSimple(articuloAnulado, Venta.Anulada, clientes[2].Id, clientes[2].Nombre,
             new string(clientes[2].Rnc.Where(char.IsDigit).ToArray()), hoy.AddDays(-8), "DEMO-B01-9999"));
+        await db.SaveChangesAsync();
+
+        // Historial del almacén: el stock base entra en dos partidas y cada venta registrada genera su salida.
+        foreach (var definicion in ProductosDemo)
+        {
+            var articulo = articulosPorCodigo[definicion.Codigo];
+            var inicial = (int)Math.Ceiling(definicion.Existencia * 0.6m);
+            db.MovimientosInventario.Add(new MovimientoInventario { ArticuloInventarioId = articulo.Id, Fecha = mesActual.AddMonths(-11).AddDays(2),
+                Tipo = MovimientoInventario.Entrada, Cantidad = inicial, Motivo = "Inventario inicial" });
+            if (definicion.Existencia > inicial)
+                db.MovimientosInventario.Add(new MovimientoInventario { ArticuloInventarioId = articulo.Id, Fecha = mesActual.AddMonths(-4).AddDays(5),
+                    Tipo = MovimientoInventario.Entrada, Cantidad = definicion.Existencia - inicial, Motivo = "Reposición de stock" });
+        }
+        var lineasVendidas = await db.DetallesVenta.Where(d => d.Venta!.Estado == Venta.Registrada)
+            .Select(d => new { d.ArticuloInventarioId, d.Cantidad, d.VentaId, Fecha = d.Venta!.FechaVenta!.Value }).ToListAsync();
+        db.MovimientosInventario.AddRange(lineasVendidas.Select(l => new MovimientoInventario { ArticuloInventarioId = l.ArticuloInventarioId,
+            Fecha = l.Fecha, Tipo = MovimientoInventario.Salida, Cantidad = l.Cantidad, Motivo = "Venta", VentaId = l.VentaId }));
         await db.SaveChangesAsync();
 
         await transaccion.CommitAsync();

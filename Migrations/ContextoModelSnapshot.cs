@@ -682,6 +682,45 @@ namespace ElectroGestion.Migrations
                     b.ToTable("Levantamientos");
                 });
 
+            modelBuilder.Entity("ElectroGestion.Models.MovimientoInventario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ArticuloInventarioId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int?>("VentaId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticuloInventarioId");
+
+                    b.HasIndex("Fecha", "Tipo");
+
+                    b.ToTable("MovimientosInventario");
+                });
+
             modelBuilder.Entity("ElectroGestion.Models.OrdenTrabajo", b =>
                 {
                     b.Property<int>("Id")
@@ -1326,6 +1365,15 @@ namespace ElectroGestion.Migrations
                         .IsRequired();
 
                     b.Navigation("Solicitud");
+                });
+
+            modelBuilder.Entity("ElectroGestion.Models.MovimientoInventario", b =>
+                {
+                    b.HasOne("ElectroGestion.Models.ArticuloInventario", null)
+                        .WithMany()
+                        .HasForeignKey("ArticuloInventarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ElectroGestion.Models.OrdenTrabajo", b =>
