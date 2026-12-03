@@ -17,6 +17,7 @@ public class Contexto : DbContext
     public DbSet<Cobro> Cobros { get; set; }
     public DbSet<AbonoCobro> AbonosCobro { get; set; }
     public DbSet<ArticuloInventario> ArticulosInventario { get; set; }
+    public DbSet<MovimientoInventario> MovimientosInventario { get; set; }
     public DbSet<Venta> Ventas { get; set; }
     public DbSet<DetalleVenta> DetallesVenta { get; set; }
     public DbSet<Cliente> Clientes { get; set; }
@@ -63,6 +64,16 @@ public class Contexto : DbContext
             entity.HasData(
                 new ArticuloInventario { Id = 1, Codigo = "ART-001", Nombre = "Cable de Cobre", Categoria = "Materiales", Cantidad = 500, PrecioUnidad = 15m },
                 new ArticuloInventario { Id = 2, Codigo = "ART-002", Nombre = "Transformador 50kVA", Categoria = "Equipos", Cantidad = 10, PrecioUnidad = 25000m });
+        });
+
+        modelBuilder.Entity<MovimientoInventario>(entity =>
+        {
+            entity.Property(m => m.Tipo).HasMaxLength(10).IsRequired();
+            entity.Property(m => m.Motivo).HasMaxLength(60).IsRequired();
+            entity.HasIndex(m => new { m.Fecha, m.Tipo });
+            entity.HasIndex(m => m.ArticuloInventarioId);
+            entity.HasOne<ArticuloInventario>().WithMany().HasForeignKey(m => m.ArticuloInventarioId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Cliente>(entity =>

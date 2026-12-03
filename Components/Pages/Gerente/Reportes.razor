@@ -1,10 +1,11 @@
 @page "/reportes"
 @inject ElectroGestion.Services.ReporteConsumoService ReporteConsumoService
 @inject VentaService VentaService
+@inject ElectroGestion.Services.ReporteExistenciaService ReporteExistenciaService
 @inject AppStateService AppState
 @inject ToastService ToastService
 
-<PageTitle>@(View == AnnualView ? "Reporte de Consumo en Servicios del último año" : "Reportes") | ElectroGestion</PageTitle>
+<PageTitle>@(View == AnnualView ? "Reporte de Consumo en Servicios del último año" : View == StockView ? "Reporte de Existencia de Inventario" : "Reportes") | ElectroGestion</PageTitle>
 
 <div class="reports-page">
     <header class="reports-header">
@@ -16,36 +17,42 @@
 
     @if (View == OverviewView)
     {
-        <section class="report-overview-grid" aria-label="Tipos de reporte">
-            <button class="report-overview-card report-overview-active" @onclick="OpenConsumptionList">
+        <section class="report-list report-menu" aria-label="Reportes disponibles">
+            <button class="report-list-item report-list-active" @onclick="OpenAnnualReport">
                 <span class="report-icon report-icon-blue" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5h15v15h-15z"/><path d="M8 14v2.5M12 10v6.5M16 12v4.5"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L3.5 8v12.5h17V8z M12 3.5v5"/><path d="M9 14.5h6 M9 17.5h6"/></svg>
                 </span>
-                <span class="report-card-title">Consumo en Servicios</span>
-                <span class="report-card-description">Análisis operativo detallado por tipo de servicio e inventario consumido del último año.</span>
-                <span class="report-card-link">Ver reporte <span aria-hidden="true">&rarr;</span></span>
+                <span class="report-list-copy">
+                    <span class="report-list-title">Reporte de Consumo en Servicios del último año</span>
+                    <span class="report-list-description">Materiales del inventario consumidos por tipo de servicio durante el año.</span>
+                </span>
+                <svg class="report-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
             </button>
 
             @if (AppState.EsGerente)
             {
-            <button class="report-overview-card report-overview-active" @onclick="OpenSalesReport">
-                <span class="report-icon report-icon-amber" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M8.5 13.5h7"/></svg>
-                </span>
-                <span class="report-card-title">Reporte de ventas de los últimos 3 meses</span>
-                <span class="report-card-description">Ingresos por venta directa de equipos y materiales.</span>
-                <span class="report-card-link">Ver reporte <span aria-hidden="true">&rarr;</span></span>
-            </button>
-            }
+                <button class="report-list-item report-list-active" @onclick="OpenSalesReport">
+                    <span class="report-icon report-icon-amber" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h2l2.5 10h10L21 8H7"/><path d="M10 19h.01 M18 19h.01"/></svg>
+                    </span>
+                    <span class="report-list-copy">
+                        <span class="report-list-title">Reporte de ventas de los últimos 3 meses</span>
+                        <span class="report-list-description">Ingresos por venta directa de equipos y materiales.</span>
+                    </span>
+                    <svg class="report-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
 
-            <div class="report-overview-card report-overview-disabled" aria-disabled="true">
-                <span class="report-icon report-icon-green" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.3 11.2a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6ZM3.5 20.3c0-3.3 2.6-5.7 5.8-5.7s5.8 2.4 5.8 5.7M16.2 5.3a3.1 3.1 0 0 1 0 5.9M17.2 15c1.9.7 3.3 2.7 3.3 5.3"/></svg>
-                </span>
-                <span class="report-card-title">Rendimiento de Técnicos</span>
-                <span class="report-card-description">Productividad, servicios completados y métricas por técnico.</span>
-                <span class="report-card-disabled-label">Próximamente</span>
-            </div>
+                <button class="report-list-item report-list-active" @onclick="OpenStockReport">
+                    <span class="report-icon report-icon-violet" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M9 4v4h6V4"/><path d="M15 15h5v5h-5z M16 15v-2h3v2"/></svg>
+                    </span>
+                    <span class="report-list-copy">
+                        <span class="report-list-title">Reporte de Existencia de Inventario</span>
+                        <span class="report-list-description">Lo que hay hoy en el almacén y lo que entró y salió durante el período.</span>
+                    </span>
+                    <svg class="report-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+            }
         </section>
     }
     else if (View == SalesView && AppState.EsGerente)
@@ -120,58 +127,114 @@
             <p class="sales-report-note">Se incluyen ventas directas registradas; los ingresos se calculan antes del ITBIS. Las ventas anuladas y los borradores no forman parte del reporte.</p>
         }
     }
-    else if (View == ConsumptionListView)
+    else if (View == StockView && AppState.EsGerente)
     {
         <nav class="report-breadcrumb" aria-label="Ruta de navegación">
-            <button @onclick="GoOverview">Reportes</button>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">Consumo en Servicios</span>
+            <button @onclick="GoOverview">Reportes</button><span aria-hidden="true">/</span>
+            <span aria-current="page">Existencia de Inventario</span>
         </nav>
-
         <div class="report-section-heading">
-            <h2>Reportes de Consumo en Servicios</h2>
-            <p>Seleccione el reporte que desea visualizar.</p>
+            <h2>Reporte de Existencia de Inventario</h2>
+            <p>Lo que hay hoy en el almacén y lo que entró y salió durante el período.</p>
         </div>
-
-        <section class="report-list" aria-label="Reportes de consumo">
-            <button class="report-list-item report-list-active" @onclick="OpenAnnualReport">
-                <span class="report-icon report-icon-blue" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15v14h-15zM4.5 11h15M8.5 3.8v4M15.5 3.8v4"/></svg>
-                </span>
-                <span class="report-list-copy">
-                    <span class="report-list-title">Reporte de Consumo en Servicios del último año</span>
-                    <span class="report-list-description">Vista general de servicios y materiales utilizados durante el año.</span>
-                </span>
-                <svg class="report-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-
-            <div class="report-list-item report-list-disabled" aria-disabled="true">
-                <span class="report-icon report-icon-muted" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15v14h-15zM4.5 11h15M8.5 3.8v4M15.5 3.8v4"/></svg>
-                </span>
-                <span class="report-list-copy">
-                    <span class="report-list-title">Reporte de Consumo Mensual</span>
-                    <span class="report-list-description">Desglose mensual de recursos consumidos. (Próximamente)</span>
-                </span>
+        <section class="report-filter-bar" aria-label="Filtros del reporte de existencia">
+            <div class="report-period">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15v14h-15zM4.5 11h15M8.5 3.8v4M15.5 3.8v4"/></svg>
+                <span>Período:</span>
             </div>
-
-            <div class="report-list-item report-list-disabled" aria-disabled="true">
-                <span class="report-icon report-icon-muted" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/></svg>
-                </span>
-                <span class="report-list-copy">
-                    <span class="report-list-title">Reporte de Materiales por Técnico</span>
-                    <span class="report-list-description">Consumo específico asignado a cada técnico de campo. (Próximamente)</span>
-                </span>
-            </div>
+            <label class="report-filter-control report-date-control"><span>Desde</span><input type="date" @bind="StockFrom" max="@StockTo.ToString("yyyy-MM-dd")" /></label>
+            <label class="report-filter-control report-date-control"><span>Hasta</span><input type="date" @bind="StockTo" min="@StockFrom.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
+            <label class="report-filter-control report-category-control">
+                <span>Categoría:</span>
+                <select @bind="SelectedStockCategory">
+                    <option value="">Todas las categorías</option>
+                    @foreach (var category in StockCategories) { <option value="@category">@category</option> }
+                </select>
+            </label>
+            <button class="report-update-button" @onclick="UpdateStockReport">Actualizar Reporte</button>
         </section>
+        @if (StockData is not null)
+        {
+            <section class="report-metrics-layout" aria-label="Indicadores de existencia">
+                <div class="report-metric-stack">
+                    <article class="report-metric-card"><div class="report-metric-label">Valor del Inventario (RD$)</div><div class="report-metric-value">@FormatMoney(StockValue)</div></article>
+                    <article class="report-metric-card"><div class="report-metric-label">Artículos</div><div class="report-metric-value">@StockData.Articulos.Count</div></article>
+                </div>
+                <div class="report-metric-stack">
+                    <article class="report-metric-card"><div class="report-metric-label">Sin Existencia</div><div class="report-metric-value @(OutOfStock > 0 ? "report-metric-danger" : "")">@OutOfStock</div></article>
+                    <article class="report-metric-card"><div class="report-metric-label">Categoría de Mayor Valor</div><div class="report-metric-service">@TopStockCategory</div></article>
+                </div>
+                <article class="report-chart-card">
+                    <h2>Valor del Inventario por Categoría</h2>
+                    <div class="report-donut-layout">
+                        <svg class="report-donut-svg" viewBox="0 0 220 220" role="img" aria-label="Distribución del valor del inventario por categoría">
+                            <g transform="translate(45 0)"><g transform="translate(100 110) rotate(-90) translate(-100 -110)">
+                                @foreach (var segment in StockDonutSegments) { <circle cx="100" cy="110" r="55" fill="none" stroke="@segment.Color" stroke-width="30" stroke-dasharray="@($"{FormatNumber(segment.Length)} {FormatNumber(DonutCircumference - segment.Length)}")" stroke-dashoffset="@(-segment.Offset)" /> }
+                            </g><circle cx="100" cy="110" r="40" fill="#fff" stroke="#E3E5EE" stroke-width="1.5" /><text class="donut-total-label" x="100" y="106">TOTAL</text><text class="donut-total-value" x="100" y="122">RD$ @FormatChartMoney(StockValue)</text></g>
+                        </svg>
+                        <div class="report-legend">
+                            @foreach (var segment in StockDonutSegments) { <div><span class="legend-swatch" style="background:@segment.Color"></span><span>@segment.Servicio</span><strong>@FormatPercent(segment.Porcentaje)%</strong></div> }
+                            @if (StockDonutSegments.Count == 0) { <div>Sin artículos con valor en existencia.</div> }
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="report-data-layout" aria-label="Detalle de existencia">
+                <div class="report-table-wrap">
+                    <table class="report-data-table report-stock-table">
+                        <thead><tr><th>Artículo</th><th class="report-text-cell">Categoría</th><th>Existencia</th><th>Precio (RD$)</th><th>Valor (RD$)</th><th class="report-text-cell">Estado</th></tr></thead>
+                        <tbody>
+                            @foreach (var fila in StockData.Articulos)
+                            {
+                                <tr title="@fila.Codigo · Entradas: @fila.Entradas · Salidas: @fila.Salidas">
+                                    <th scope="row">@fila.Articulo</th>
+                                    <td class="report-text-cell">@fila.Categoria</td>
+                                    <td>@fila.Existencia</td>
+                                    <td>@FormatMoney(fila.Precio)</td>
+                                    <td class="report-row-total">@FormatMoney(fila.Valor)</td>
+                                    <td class="report-text-cell"><span class="report-status" data-estado="@fila.Estado">@fila.Estado</span></td>
+                                </tr>
+                            }
+                            @if (StockData.Articulos.Count == 0)
+                            {
+                                <tr><td colspan="6" class="report-empty-cell">No hay artículos en esta categoría.</td></tr>
+                            }
+                            else
+                            {
+                                <tr class="report-total-row"><th scope="row">TOTAL</th><td></td><td>@StockData.Articulos.Sum(f => f.Existencia)</td><td></td><td>@FormatMoney(StockValue)</td><td></td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <article class="report-monthly-card">
+                    <h2>Unidades que Entraron y Salieron por Mes</h2>
+                    <div class="report-bar-chart" role="img" aria-label="Unidades que entraron y salieron por mes">
+                        <div class="report-y-axis">@foreach (var mark in StockAxisMarks) { <span>@FormatAxis(mark)</span> }</div>
+                        <div class="report-bars">
+                            @foreach (var mes in StockData.Meses)
+                            {
+                                <div class="report-bar-column report-bar-pair" style="--in-height:@StockBarHeight(mes.Entradas)%;--out-height:@StockBarHeight(mes.Salidas)%" title="@StockMonth(mes): @mes.Entradas entradas, @mes.Salidas salidas">
+                                    @if (mes.Entradas > 0) { <strong class="report-value-in">@FormatChartMoney(mes.Entradas)</strong> }
+                                    @if (mes.Salidas > 0) { <strong class="report-value-out">@FormatChartMoney(mes.Salidas)</strong> }
+                                    @if (mes.Entradas == 0 && mes.Salidas == 0) { <strong class="report-value-zero">0</strong> }
+                                    @if (mes.Entradas > 0) { <span class="report-bar report-bar-in"></span> }
+                                    @if (mes.Salidas > 0) { <span class="report-bar report-bar-out"></span> }
+                                    <span class="report-month">@mes.Etiqueta</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="report-chart-caption"><span class="legend-swatch swatch-blue"></span>Entradas (unidades)<span class="legend-swatch swatch-blue-2 report-caption-gap"></span>Salidas (unidades)</div>
+                </article>
+            </section>
+            <p class="sales-report-note">La existencia y el valor corresponden al día de hoy (existencia × precio de venta). Las entradas y salidas son las del período seleccionado: altas, reposiciones, ajustes, ventas y anulaciones.</p>
+        }
     }
     else
     {
         <nav class="report-breadcrumb" aria-label="Ruta de navegación">
             <button @onclick="GoOverview">Reportes</button>
-            <span aria-hidden="true">/</span>
-            <button @onclick="OpenConsumptionList">Consumo en Servicios</button>
             <span aria-hidden="true">/</span>
             <span aria-current="page">Reporte de Consumo en Servicios del último año</span>
         </nav>
@@ -318,7 +381,6 @@
 
 @code {
     private const string OverviewView = "overview";
-    private const string ConsumptionListView = "consumption-list";
     private const string AnnualView = "annual-consumption";
     private const string SalesView = "ventas";
     private List<MesVentas> SalesMonths = [];
@@ -365,6 +427,78 @@
             return segments;
         }
     }
+    private const string StockView = "existencia";
+    private ElectroGestion.Services.DatosReporteExistencia? StockData;
+    private List<string> StockCategories = [];
+    private string SelectedStockCategory = "";
+    private DateTime StockFrom = DateTime.Today.AddYears(-1).AddDays(1);
+    private DateTime StockTo = DateTime.Today;
+
+    private async Task OpenStockReport()
+    {
+        if (!AppState.EsGerente) return;
+        View = StockView;
+        StockData = null;
+        SelectedStockCategory = "";
+        StockTo = DateTime.Today;
+        StockFrom = StockTo.AddYears(-1).AddDays(1);
+        try
+        {
+            StockCategories = await ReporteExistenciaService.CategoriasAsync();
+            StockData = await ReporteExistenciaService.ObtenerAsync(StockFrom, StockTo, null);
+        }
+        catch { ToastService.Notify(new ToastMessage(ToastType.Danger, "No se pudo cargar el reporte de existencia.")); }
+    }
+
+    private async Task UpdateStockReport()
+    {
+        if (!AppState.EsGerente) return;
+        if (StockFrom > StockTo)
+        {
+            ToastService.Notify(new ToastMessage(ToastType.Warning, "La fecha inicial no puede ser posterior a la final."));
+            return;
+        }
+        try { StockData = await ReporteExistenciaService.ObtenerAsync(StockFrom, StockTo, SelectedStockCategory); }
+        catch { ToastService.Notify(new ToastMessage(ToastType.Danger, "No se pudo actualizar el reporte de existencia.")); }
+    }
+
+    private decimal StockValue => StockData?.Articulos.Sum(f => f.Valor) ?? 0;
+    private int OutOfStock => StockData?.Articulos.Count(f => f.Existencia <= 0) ?? 0;
+    private IEnumerable<(string Categoria, decimal Valor)> StockByCategory => (StockData?.Articulos ?? [])
+        .GroupBy(f => f.Categoria).Select(g => (g.Key, g.Sum(f => f.Valor))).Where(x => x.Item2 > 0).OrderByDescending(x => x.Item2);
+    private string TopStockCategory => StockByCategory.Select(x => x.Categoria).FirstOrDefault() ?? "—";
+    // Máximo redondeado a múltiplo de 5 para que las 6 marcas del eje sean números enteros.
+    private int StockMonthlyMax
+    {
+        get
+        {
+            var max = StockData?.Meses.Select(m => Math.Max(m.Entradas, m.Salidas)).DefaultIfEmpty(0).Max() ?? 0;
+            return Math.Max(5, (int)Math.Ceiling(max / 5d) * 5);
+        }
+    }
+    private IEnumerable<decimal> StockAxisMarks => Enumerable.Range(0, 6).Reverse().Select(i => decimal.Round(StockMonthlyMax * i / 5m, 0));
+    private string StockBarHeight(int value) => ((double)value / StockMonthlyMax * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    private static string StockMonth(ElectroGestion.Services.MesMovimientos mes) => mes.Mes.ToString("MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-DO"));
+    private List<DonutSegment> StockDonutSegments
+    {
+        get
+        {
+            var categorias = StockByCategory.ToList();
+            // Ocho porciones como máximo: el resto se agrupa en "Otras".
+            if (categorias.Count > 8)
+                categorias = [.. categorias.Take(7), ("Otras", categorias.Skip(7).Sum(x => x.Valor))];
+            var total = categorias.Sum(x => x.Valor); var offset = 0d; var segments = new List<DonutSegment>();
+            for (var i = 0; i < categorias.Count; i++)
+            {
+                var percent = total == 0 ? 0 : (double)(categorias[i].Valor / total);
+                var length = DonutCircumference * percent;
+                segments.Add(new DonutSegment(categorias[i].Categoria, percent * 100, length, offset, ChartColors[i % ChartColors.Length]));
+                offset += length;
+            }
+            return segments;
+        }
+    }
+
     private const string AllServices = "Todos los Servicios";
 
     private string View = OverviewView;
@@ -439,7 +573,6 @@
         MonthlyRows = data.Meses.ToList();
     }
 
-    private void OpenConsumptionList() => View = ConsumptionListView;
     private async Task OpenAnnualReport()
     {
         View = AnnualView;

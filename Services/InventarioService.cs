@@ -30,41 +30,56 @@ public class InventarioService(IDbContextFactory<Contexto> factory)
             await db.ArticulosInventario.AnyAsync(a => a.CodigoBarra == articulo.CodigoBarra && a.Id != articulo.Id))
             return false;
 
-        if (articulo.Id == 0)
-            db.ArticulosInventario.Add(articulo);
-        else
-        {
-            if (cantidadOriginal.HasValue && articulo.Cantidad != cantidadOriginal.Value)
-            {
-                try
-                {
-                    return await db.ArticulosInventario
-                        .Where(a => a.Id == articulo.Id && a.Cantidad == cantidadOriginal.Value)
-                        .ExecuteUpdateAsync(set => set.SetProperty(a => a.Codigo, articulo.Codigo)
-                            .SetProperty(a => a.CodigoBarra, articulo.CodigoBarra)
-                            .SetProperty(a => a.Nombre, articulo.Nombre)
-                            .SetProperty(a => a.Categoria, articulo.Categoria)
-                            .SetProperty(a => a.PrecioUnidad, articulo.PrecioUnidad)
-                            .SetProperty(a => a.Cantidad, articulo.Cantidad)) == 1;
-                }
-                catch (System.Data.Common.DbException) { return false; }
-            }
-            var existente = await db.ArticulosInventario.FirstOrDefaultAsync(a => a.Id == articulo.Id);
-            if (existente is null) return false;
-            existente.Codigo = articulo.Codigo;
-            existente.CodigoBarra = articulo.CodigoBarra;
-            existente.Nombre = articulo.Nombre;
-            existente.Categoria = articulo.Categoria;
-            if (!cantidadOriginal.HasValue) existente.Cantidad = articulo.Cantidad;
-            existente.PrecioUnidad = articulo.PrecioUnidad;
-        }
-
+        await using var transaccion = await db.Database.BeginTransactionAsync();
         try
         {
+            var diferencia = 0;
+            var esNuevo = articulo.Id == 0;
+            if (esNuevo)
+            {
+                db.ArticulosInventario.Add(articulo);
+                diferencia = articulo.Cantidad;
+            }
+            else if (cantidadOriginal.HasValue && articulo.Cantidad != cantidadOriginal.Value)
+            {
+                var actualizado = await db.ArticulosInventario
+                    .Where(a => a.Id == articulo.Id && a.Cantidad == cantidadOriginal.Value)
+                    .ExecuteUpdateAsync(set => set.SetProperty(a => a.Codigo, articulo.Codigo)
+                        .SetProperty(a => a.CodigoBarra, articulo.CodigoBarra)
+                        .SetProperty(a => a.Nombre, articulo.Nombre)
+                        .SetProperty(a => a.Categoria, articulo.Categoria)
+                        .SetProperty(a => a.PrecioUnidad, articulo.PrecioUnidad)
+                        .SetProperty(a => a.Cantidad, articulo.Cantidad)) == 1;
+                if (!actualizado) return false;
+                diferencia = articulo.Cantidad - cantidadOriginal.Value;
+            }
+            else
+            {
+                var existente = await db.ArticulosInventario.FirstOrDefaultAsync(a => a.Id == articulo.Id);
+                if (existente is null) return false;
+                existente.Codigo = articulo.Codigo;
+                existente.CodigoBarra = articulo.CodigoBarra;
+                existente.Nombre = articulo.Nombre;
+                existente.Categoria = articulo.Categoria;
+                if (!cantidadOriginal.HasValue)
+                {
+                    diferencia = articulo.Cantidad - existente.Cantidad;
+                    existente.Cantidad = articulo.Cantidad;
+                }
+                existente.PrecioUnidad = articulo.PrecioUnidad;
+            }
+
             await db.SaveChangesAsync();
+            if (diferencia != 0)
+            {
+                db.MovimientosInventario.Add(CrearMovimiento(articulo.Id, diferencia,
+                    esNuevo ? "Alta de artículo" : "Ajuste de existencia"));
+                await db.SaveChangesAsync();
+            }
+            await transaccion.CommitAsync();
             return true;
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (ex is System.Data.Common.DbException or DbUpdateException)
         {
             return false;
         }
@@ -74,9 +89,33 @@ public class InventarioService(IDbContextFactory<Contexto> factory)
     {
         if (cantidad <= 0) return false;
         await using var db = await factory.CreateDbContextAsync();
-        return await db.ArticulosInventario.Where(a => a.Id == id && a.Cantidad <= int.MaxValue - cantidad)
-            .ExecuteUpdateAsync(set => set.SetProperty(a => a.Cantidad, a => a.Cantidad + cantidad)) == 1;
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var agregado = await db.ArticulosInventario.Where(a => a.Id == id && a.Cantidad <= int.MaxValue - cantidad)
+                .ExecuteUpdateAsync(set => set.SetProperty(a => a.Cantidad, a => a.Cantidad + cantidad)) == 1;
+            if (!agregado) return false;
+            db.MovimientosInventario.Add(CrearMovimiento(id, cantidad, "Reposición de stock"));
+            await db.SaveChangesAsync();
+            await transaccion.CommitAsync();
+            return true;
+        }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or DbUpdateException)
+        {
+            return false;
+        }
     }
+
+    // Diferencia positiva = entrada, negativa = salida.
+    internal static MovimientoInventario CrearMovimiento(int articuloId, int diferencia, string motivo, int? ventaId = null) => new()
+    {
+        ArticuloInventarioId = articuloId,
+        Fecha = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-4)).DateTime,
+        Tipo = diferencia > 0 ? MovimientoInventario.Entrada : MovimientoInventario.Salida,
+        Cantidad = Math.Abs(diferencia),
+        Motivo = motivo,
+        VentaId = ventaId
+    };
 
     // Un artículo es elegible para eliminar cuando no hay registros que lo referencien
     // (FKs reales: Venta.ArticuloInventarioId y DetalleVenta.ArticuloInventarioId; además, los

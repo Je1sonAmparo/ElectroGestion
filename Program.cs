@@ -68,6 +68,7 @@ builder.Services.AddScoped<OrdenTrabajoService>();
 builder.Services.AddScoped<CobroService>();
 builder.Services.AddScoped<InicioDashboardService>();
 builder.Services.AddScoped<ReporteConsumoService>();
+builder.Services.AddScoped<ReporteExistenciaService>();
 builder.Services.AddScoped<DemoDataSeeder>();
 
 builder.Services.AddBlazorBootstrap();
