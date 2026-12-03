@@ -1,6 +1,6 @@
 # ElectroGestion
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.1.0-1D4ED8?style=for-the-badge)](#version-210)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.2.0-1D4ED8?style=for-the-badge)](#version-220)
 [![Despliegue Principal](https://img.shields.io/badge/Demo%20en%20Vivo-electrogestion.runasp.net-0078D4?style=for-the-badge&logo=dotnet&logoColor=white)](https://electrogestion.runasp.net/)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Database](https://img.shields.io/badge/Database-SQL%20Server-CC292B?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
@@ -38,9 +38,19 @@ La migración crea estos usuarios para iniciar sesión. Las contraseñas se alma
 
 Estas credenciales son únicamente para demostración; deben cambiarse antes de usar el sistema en producción.
 
-## Versión 2.1.0
+## Versión 2.2.0
 
-Esta versión agrupa la ampliación del flujo operativo y comercial, los reportes y la recuperación segura de registros. La versión anterior era `2.0.4`.
+Esta versión agrega las ventas de mostrador con pago inmediato, el registro de movimientos de inventario y el reporte de existencia. La versión anterior era `2.1.0`.
+
+### Novedades de 2.2.0
+
+- **Ventas de mostrador:** pago en efectivo, tarjeta o transferencia con cambio calculado, búsqueda de artículos (hasta 15 resultados) y lectura de código de barras o código interno.
+- **Inventario:** código de barras opcional por artículo y registro de cada entrada o salida en `MovimientosInventario`.
+- **Reporte de existencia de inventario:** existencia y valor actual del almacén, artículos sin existencia, valor por categoría y entradas/salidas por mes.
+- **Cobros:** una sola cuenta de cobro activa por cotización y posibilidad de reemplazar registros dados de baja.
+- **Órdenes de trabajo:** las herramientas se eligen con un buscador sobre un catálogo, con etiquetas removibles.
+- **Despliegue:** almacenamiento de claves de Data Protection configurable para el hosting.
+- **Listados:** paginación compartida.
 
 ### Funcionalidades incluidas
 
