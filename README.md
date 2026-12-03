@@ -58,7 +58,8 @@ Esta versión agrupa la ampliación del flujo operativo y comercial, los reporte
 - **Servicios:** catálogo con categoría y estado activo/inactivo. Los servicios inactivos no están disponibles para nuevas solicitudes. El precio se define en los productos de inventario y en la mano de obra de la cotización, no en el catálogo de servicios.
 - **Inventario:** catálogo de artículos con código de barras opcional, filtros por ID, código, nombre, categoría, disponibilidad y rango de precio; detalle y acción para agregar stock.
 - **Proveedores:** consulta, alta, edición, filtros y eliminación individual o múltiple con confirmación.
-- **Reportes:** consumo de materiales en servicios durante el último año y ventas directas durante los últimos tres meses, con filtros, indicadores, tablas y gráficos.
+- **Reportes:** consumo de materiales en servicios durante el último año, ventas directas durante los últimos tres meses y existencia de inventario, con filtros, indicadores, tablas y gráficos. El reporte de existencia muestra la existencia y el valor actuales del almacén (existencia × precio), los artículos sin existencia, el valor por categoría y las unidades que entraron y salieron por mes en el período elegido (máximo 24 meses en la gráfica).
+- **Movimientos de inventario:** cada alta de artículo, reposición de stock, ajuste de cantidad, venta registrada y anulación de venta guarda una entrada o salida en `MovimientosInventario`. Al aplicar la migración, las ventas registradas anteriores se copian como salidas; las entradas solo existen desde ese momento.
 - **Filtros y protección de datos:** la mayoría de los listados requiere pulsar **Buscar** para aplicar criterios. Las bajas lógicas conservan los registros eliminados y el Administrador puede recuperarlos.
 
 ### Funcionalidades aún no incluidas
@@ -144,6 +145,7 @@ erDiagram
     ArticulosInventario ||--o{ Ventas : "articulo de compatibilidad"
     Ventas ||--o{ DetallesVenta : "productos vendidos"
     ArticulosInventario ||--o{ DetallesVenta : "articulo vendido"
+    ArticulosInventario ||--o{ MovimientosInventario : "entradas y salidas"
     Solicitudes ||--o{ SolicitudesEventos : "linea de tiempo"
 
     Clientes {
@@ -299,6 +301,15 @@ erDiagram
         int Cantidad
         decimal PrecioUnidad
     }
+    MovimientosInventario {
+        int Id PK
+        int ArticuloInventarioId FK
+        datetime Fecha
+        string Tipo "Entrada o Salida"
+        int Cantidad
+        string Motivo
+        int VentaId "nullable, sin FK"
+    }
     Ventas {
         int Id PK
         boolean IsDeleted
@@ -352,6 +363,7 @@ erDiagram
 - **Cobros a abonos:** cascada (`Cascade`). El cobro puede tener una orden asociada opcional.
 - **Órdenes a cotizaciones y solicitudes:** restricción (`Restrict`) para proteger el flujo asociado.
 - **Ventas y líneas de venta a inventario:** restricción (`Restrict`); las líneas de venta se eliminan en cascada al eliminar físicamente su venta.
+- **Movimientos a inventario:** restricción (`Restrict`); el historial se conserva aunque el artículo tenga baja lógica.
 - **Usuarios a visitas:** `TecnicoId` es opcional y queda nulo (`SetNull`) si se elimina el usuario.
 - **Bajas lógicas:** clientes, servicios, inventario, solicitudes, visitas, cotizaciones, órdenes, cobros y ventas tienen `IsDeleted`. Los filtros globales de EF Core ocultan registros eliminados en consultas normales y el módulo de Recuperación permite restaurarlos.
 
