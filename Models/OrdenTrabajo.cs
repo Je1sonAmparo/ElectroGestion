@@ -20,6 +20,15 @@ public class OrdenTrabajo
     public string HerramientasJson { get; set; } = "[]";
     public string Observaciones { get; set; } = "";
 
+    // Herramientas que se pueden asignar desde el selector de la orden.
+    public static readonly string[] CatalogoHerramientas =
+    [
+        "Multímetro digital", "Pinza amperimétrica", "Probador de voltaje", "Megóhmetro", "Telurómetro",
+        "Taladro percutor", "Rotomartillo", "Juego de destornilladores aislados", "Alicates aislados", "Pelacables",
+        "Ponchadora de terminales", "Dobladora de tubería EMT", "Sierra para metales", "Guía pasacables",
+        "Nivel", "Cinta métrica", "Escalera dieléctrica", "Arnés de seguridad", "Guantes dieléctricos", "Linterna frontal"
+    ];
+
     [NotMapped]
     public List<string> Trabajos
     {

@@ -1,0 +1,5 @@
+/* Mismo resaltado que los resultados de búsqueda de productos en Ventas */
+.orden-sugerencia:hover,
+.orden-sugerencia:focus-visible {
+    background: #EFF6FF !important;
+}

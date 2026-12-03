@@ -111,7 +111,7 @@ else
 @if (ModalAbierto)
 {
     <div style="position:fixed;inset:0;background:rgba(20,22,43,.48);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px" @onclick="CerrarModal">
-        <div style="background:white;width:100%;max-width:650px;max-height:90vh;overflow:auto;border-radius:14px;padding:24px" @onclick:stopPropagation>
+        <div style="background:white;width:100%;max-width:650px;max-height:90vh;overflow:auto;border-radius:14px;padding:24px" @onclick="() => HerramientasAbiertas = false" @onclick:stopPropagation>
             <h2 style="font-size:21px;margin:0 0 18px">@(EditandoId.HasValue ? "Editar orden" : "Nueva orden de trabajo")</h2>
             @if (!EditandoId.HasValue)
             {
@@ -124,7 +124,40 @@ else
             }
             
             <label for="orden-tareas" style="font-weight:700">Tareas (una por línea)</label><textarea id="orden-tareas" @bind="FormTrabajos" rows="4" style="display:block;width:100%;padding:10px;border:1px solid #D5D8E6;border-radius:7px;margin:6px 0 16px"></textarea>
-            <label for="orden-herramientas" style="font-weight:700">Herramientas asignadas (una por línea)</label><textarea id="orden-herramientas" @bind="FormHerramientas" rows="3" style="display:block;width:100%;padding:10px;border:1px solid #D5D8E6;border-radius:7px;margin:6px 0 16px" placeholder="Multímetro&#10;Escalera"></textarea>
+            <label for="orden-herramientas" style="font-weight:700">Herramientas asignadas</label>
+            <div style="margin:6px 0 16px">
+                <div style="position:relative" @onclick:stopPropagation>
+                <input id="orden-herramientas" value="@BusquedaHerramienta" @oninput="BuscarHerramientas" @onfocus="() => HerramientasAbiertas = true" @onkeydown="TeclaHerramienta"
+                       autocomplete="off" placeholder="Escriba para buscar una herramienta"
+                       style="display:block;width:100%;padding:10px;border:1px solid #D5D8E6;border-radius:7px" />
+                @if (HerramientasAbiertas)
+                {
+                    <div style="position:absolute;z-index:3;top:calc(100% + 4px);left:0;right:0;max-height:226px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #D5D8E6;border-radius:8px;box-shadow:0 12px 24px rgba(20,22,43,.12)">
+                        @foreach (var herramienta in SugerenciasHerramientas)
+                        {
+                            <button type="button" @key="herramienta" @onclick="() => AgregarHerramienta(herramienta)" class="orden-sugerencia"
+                                    style="display:flex;width:100%;align-items:center;text-align:left;border:0;border-bottom:1px solid #EFF0F6;padding:10px 12px;font-weight:600;background:transparent;cursor:pointer;color:#14162B">@herramienta</button>
+                        }
+                        @if (!SugerenciasHerramientas.Any())
+                        {
+                            <div style="padding:10px 12px;color:#6B7085;font-size:13px">No hay herramientas que coincidan.</div>
+                        }
+                    </div>
+                }
+                </div>
+                @if (FormHerramientas.Count > 0)
+                {
+                    <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:9px">
+                        @foreach (var herramienta in FormHerramientas)
+                        {
+                            <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 8px 5px 11px;border:1px solid #E3E5EE;border-radius:20px;font-size:12.5px;background:#F7F8FC;color:#14162B">
+                                @herramienta
+                                <button type="button" @onclick="() => QuitarHerramienta(herramienta)" aria-label="Quitar @herramienta" title="Quitar" style="border:0;background:transparent;padding:0;line-height:1;cursor:pointer;color:#6B7085;font-size:15px">&times;</button>
+                            </span>
+                        }
+                    </div>
+                }
+            </div>
             <label for="orden-instrucciones" style="font-weight:700">Instrucciones de campo</label><textarea id="orden-instrucciones" @bind="FormObservaciones" rows="3" maxlength="2000" style="display:block;width:100%;padding:10px;border:1px solid #D5D8E6;border-radius:7px;margin:6px 0 16px"></textarea>
             <div style="display:flex;justify-content:flex-end;gap:9px"><button @onclick="CerrarModal" style="padding:9px 14px;background:white;border:1px solid #D5D8E6;border-radius:7px;cursor:pointer">Cancelar</button><button @onclick="Guardar" style="padding:9px 16px;background:#1D4ED8;color:white;border:0;border-radius:7px;cursor:pointer">Guardar</button></div>
         </div>
@@ -197,7 +230,49 @@ else
     private int? OrdenEstadoPendienteId;
     private string EstadoOrdenPendiente = "";
     private int FormCotizacionId;
-    private string FormTrabajos = "", FormHerramientas = "", FormObservaciones = "";
+    private string FormTrabajos = "", FormObservaciones = "";
+    private List<string> FormHerramientas = [];
+    private bool HerramientasAbiertas;
+    private string BusquedaHerramienta = "";
+
+    // Sin texto se sugieren como máximo 8 herramientas; al escribir se muestran todas las coincidencias
+    // (sin distinguir tildes ni mayúsculas). Las ya asignadas no se repiten.
+    private const int MaximoSugerenciasSinBusqueda = 8;
+    private IEnumerable<string> SugerenciasHerramientas
+    {
+        get
+        {
+            var busqueda = Normalizar(BusquedaHerramienta.Trim());
+            var disponibles = ElectroGestion.Models.OrdenTrabajo.CatalogoHerramientas.Where(h => !FormHerramientas.Contains(h));
+            return busqueda.Length == 0
+                ? disponibles.Take(MaximoSugerenciasSinBusqueda)
+                : disponibles.Where(h => Normalizar(h).Contains(busqueda));
+        }
+    }
+
+    private static string Normalizar(string texto) => new string(texto.Normalize(System.Text.NormalizationForm.FormD)
+        .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+        .ToArray()).ToLowerInvariant();
+
+    private void BuscarHerramientas(ChangeEventArgs e)
+    {
+        BusquedaHerramienta = e.Value?.ToString() ?? "";
+        HerramientasAbiertas = true;
+    }
+
+    private void TeclaHerramienta(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && SugerenciasHerramientas.FirstOrDefault() is { } primera) AgregarHerramienta(primera);
+        else if (e.Key == "Escape") HerramientasAbiertas = false;
+    }
+
+    private void AgregarHerramienta(string herramienta)
+    {
+        if (!FormHerramientas.Contains(herramienta)) FormHerramientas.Add(herramienta);
+        BusquedaHerramienta = "";
+    }
+
+    private void QuitarHerramienta(string herramienta) => FormHerramientas.Remove(herramienta);
 
     // Modo selección + eliminación múltiple
     private bool ModoSeleccion;
@@ -295,8 +370,8 @@ else
         finally { Cargando = false; }
     }
 
-    private void AbrirNueva() { EditandoId = null; FormCotizacionId = 0; FormTrabajos = FormHerramientas = FormObservaciones = ""; ModalAbierto = true; }
-    private async Task Editar(ElectroGestion.Models.OrdenTrabajo orden) { if (!await OrdenService.PuedeModificarAsync(orden.Id)) { ToastService.Notify(new ToastMessage(ToastType.Warning, "La orden no se puede modificar porque ya tiene un cobro o su solicitud fue finalizada.")); return; } EditandoId = orden.Id; FormCotizacionId = orden.CotizacionId; FormTrabajos = string.Join("\n", orden.Trabajos); FormHerramientas = string.Join("\n", orden.Herramientas); FormObservaciones = orden.Observaciones; ModalAbierto = true; }
+    private void AbrirNueva() { EditandoId = null; FormCotizacionId = 0; FormTrabajos = FormObservaciones = ""; FormHerramientas = []; BusquedaHerramienta = ""; HerramientasAbiertas = false; ModalAbierto = true; }
+    private async Task Editar(ElectroGestion.Models.OrdenTrabajo orden) { if (!await OrdenService.PuedeModificarAsync(orden.Id)) { ToastService.Notify(new ToastMessage(ToastType.Warning, "La orden no se puede modificar porque ya tiene un cobro o su solicitud fue finalizada.")); return; } EditandoId = orden.Id; FormCotizacionId = orden.CotizacionId; FormTrabajos = string.Join("\n", orden.Trabajos); FormHerramientas = orden.Herramientas.ToList(); BusquedaHerramienta = ""; HerramientasAbiertas = false; FormObservaciones = orden.Observaciones; ModalAbierto = true; }
     private void CerrarModal() => ModalAbierto = false;
     private static List<string> Lineas(string texto) => texto.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
 
@@ -304,8 +379,8 @@ else
     {
         if (!EditandoId.HasValue && FormCotizacionId <= 0) { ToastService.Notify(new ToastMessage(ToastType.Warning, "Seleccione una cotización aprobada.")); return; }
         var guardado = EditandoId.HasValue
-            ? await OrdenService.ActualizarAsync(EditandoId.Value, Lineas(FormTrabajos), Lineas(FormHerramientas), FormObservaciones)
-            : await OrdenService.CrearAsync(FormCotizacionId, Lineas(FormTrabajos), Lineas(FormHerramientas), FormObservaciones);
+            ? await OrdenService.ActualizarAsync(EditandoId.Value, Lineas(FormTrabajos), FormHerramientas.ToList(), FormObservaciones)
+            : await OrdenService.CrearAsync(FormCotizacionId, Lineas(FormTrabajos), FormHerramientas.ToList(), FormObservaciones);
         if (!guardado) { ToastService.Notify(new ToastMessage(ToastType.Warning, "No se pudo guardar. Verifique la cotización y que no tenga otra orden.")); return; }
         CerrarModal(); ToastService.Notify(new ToastMessage(ToastType.Success, "Orden guardada.")); await Recargar();
     }
